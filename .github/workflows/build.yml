@@ -19,6 +19,9 @@ jobs:
           java-version: 21
       - run: npm install
       - run: npx cap sync android
+      - name: Patch cordova helper module
+        run: |
+          sed -i "s/for (def func : cdvPluginPostBuildExtras) {/for (def func : (project.hasProperty('cdvPluginPostBuildExtras') ? cdvPluginPostBuildExtras : [])) {/" android/capacitor-cordova-android-plugins/build.gradle
       - run: chmod +x android/gradlew
       - run: ./gradlew assembleDebug
         working-directory: nextup-app/android
