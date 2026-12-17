@@ -21,6 +21,7 @@ jobs:
       - name: Patch app for older phones
         run: |
           python3 - <<'EOF'
+          import json
           p='www/index.html'
           s=open(p,encoding='utf-8').read()
           s=s.replace('inset:0;','top:0;right:0;bottom:0;left:0;')
@@ -29,6 +30,10 @@ jobs:
           s=s.replace("await LN.createChannel({id:'normal'","try{await LN.createChannel({id:'normal'")
           s=s.replace("vibration:true});\n    var p=","vibration:true})}catch(e){}\n    var p=")
           open(p,'w',encoding='utf-8').write(s)
+          c=json.load(open('capacitor.config.json'))
+          c['appId']='com.harsh.nextup2'
+          c['appName']='Next Up 2'
+          json.dump(c,open('capacitor.config.json','w'))
           EOF
       - run: rm -rf android
       - run: npx cap add android
@@ -37,7 +42,12 @@ jobs:
           sed -i 's|<application|    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <application|' android/app/src/main/AndroidManifest.xml
       - run: npx cap sync android
       - run: chmod +x android/gradlew
-      - name: Use Google mirror for downloads
+      - name: Install fixed signing key
+        run: |
+          mkdir -p ~/.android
+          echo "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" | base64 -d > ~/.android/debug.keystore
+      - name: Build APK (retries if downloads fail)
+        working-directory: nextup-app/android
         run: |
           mkdir -p ~/.gradle/init.d
           cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
@@ -46,21 +56,13 @@ jobs:
             p.repositories { maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } }
           }
           EOF
-      - name: Build APK (retries if downloads fail)
-        working-directory: nextup-app/android
-        run: |
           for i in 1 2 3; do
             ./gradlew assembleDebug --no-daemon && exit 0
             echo "Attempt $i failed, retrying in 45s"
             sleep 45
           done
           exit 1
-      - name: Show minimum Android version
-        continue-on-error: true
-        run: |
-          AAPT=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)aapt2
-          $AAPT dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -E "package:|sdkVersion|targetSdkVersion"
       - uses: actions/upload-artifact@v4
         with:
-          name: NextUp-apk-android6
+          name: NextUp2-apk
           path: nextup-app/android/app/build/outputs/apk/debug/app-debug.apk
