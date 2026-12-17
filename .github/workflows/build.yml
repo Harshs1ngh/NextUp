@@ -12,21 +12,38 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
       - run: npm install
-      - run: npx cap sync android
-      - name: Patch cordova helper module
+      - name: Patch app for older phones
         run: |
-          sed -i "s/for (def func : cdvPluginPostBuildExtras) {/for (def func : (project.hasProperty('cdvPluginPostBuildExtras') ? cdvPluginPostBuildExtras : [])) {/" android/capacitor-cordova-android-plugins/build.gradle
-           - run: ./gradlew assembleDebug
+          python3 - <<'EOF'
+          p='www/index.html'
+          s=open(p,encoding='utf-8').read()
+          s=s.replace('inset:0;','top:0;right:0;bottom:0;left:0;')
+          s=s.replace("await LN.createChannel({id:'alarm'","try{await LN.createChannel({id:'alarm'")
+          s=s.replace("lights:true});","lights:true})}catch(e){}")
+          s=s.replace("await LN.createChannel({id:'normal'","try{await LN.createChannel({id:'normal'")
+          s=s.replace("vibration:true});\n    var p=","vibration:true})}catch(e){}\n    var p=")
+          open(p,'w',encoding='utf-8').write(s)
+          EOF
+      - run: rm -rf android
+      - run: npx cap add android
+      - name: Add permissions
+        run: |
+          sed -i 's|<application|    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <application|' android/app/src/main/AndroidManifest.xml
+      - run: npx cap sync android
+      - run: chmod +x android/gradlew
+      - run: ./gradlew assembleDebug
         working-directory: nextup-app/android
       - name: Show minimum Android version
+        continue-on-error: true
         run: |
-          $ANDROID_HOME/build-tools/*/aapt2 dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -E "package:|sdkVersion|targetSdkVersion"
+          AAPT=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)aapt2
+          $AAPT dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -E "package:|sdkVersion|targetSdkVersion"
       - uses: actions/upload-artifact@v4
         with:
           name: NextUp-apk-android6
