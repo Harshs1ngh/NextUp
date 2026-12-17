@@ -22,10 +22,12 @@ jobs:
       - name: Patch cordova helper module
         run: |
           sed -i "s/for (def func : cdvPluginPostBuildExtras) {/for (def func : (project.hasProperty('cdvPluginPostBuildExtras') ? cdvPluginPostBuildExtras : [])) {/" android/capacitor-cordova-android-plugins/build.gradle
-      - run: chmod +x android/gradlew
-      - run: ./gradlew assembleDebug
+           - run: ./gradlew assembleDebug
         working-directory: nextup-app/android
+      - name: Show minimum Android version
+        run: |
+          $ANDROID_HOME/build-tools/*/aapt2 dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -E "package:|sdkVersion|targetSdkVersion"
       - uses: actions/upload-artifact@v4
         with:
-          name: NextUp-apk
+          name: NextUp-apk-android6
           path: nextup-app/android/app/build/outputs/apk/debug/app-debug.apk
