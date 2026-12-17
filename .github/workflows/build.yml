@@ -37,8 +37,24 @@ jobs:
           sed -i 's|<application|    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <application|' android/app/src/main/AndroidManifest.xml
       - run: npx cap sync android
       - run: chmod +x android/gradlew
-      - run: ./gradlew assembleDebug
+      - name: Use Google mirror for downloads
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          gradle.beforeProject { p ->
+            p.buildscript.repositories { maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } }
+            p.repositories { maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } }
+          }
+          EOF
+      - name: Build APK (retries if downloads fail)
         working-directory: nextup-app/android
+        run: |
+          for i in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon && exit 0
+            echo "Attempt $i failed, retrying in 45s"
+            sleep 45
+          done
+          exit 1
       - name: Show minimum Android version
         continue-on-error: true
         run: |
